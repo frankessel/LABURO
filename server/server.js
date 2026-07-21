@@ -91,12 +91,14 @@ async function deleteSession(sid) {
 
 function buildSessionCookie(value) {
   const secure = process.env.NODE_ENV === "production";
-  return `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${Math.floor(SESSION_TTL / 1000)}${secure ? "; Secure" : ""}`;
+  const sameSite = secure ? "None" : "Lax";
+  return `${SESSION_COOKIE}=${value}; Path=/; HttpOnly; SameSite=${sameSite}; Max-Age=${Math.floor(SESSION_TTL / 1000)}${secure ? "; Secure" : ""}`;
 }
 
 function buildClearCookie() {
   const secure = process.env.NODE_ENV === "production";
-  return `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0${secure ? "; Secure" : ""}`;
+  const sameSite = secure ? "None" : "Lax";
+  return `${SESSION_COOKIE}=; Path=/; HttpOnly; SameSite=${sameSite}; Max-Age=0${secure ? "; Secure" : ""}`;
 }
 
 async function readDb() {
