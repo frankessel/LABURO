@@ -1,0 +1,21 @@
+<svg viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg">
+  <!-- Background -->
+  <rect width="512" height="512" fill="#000000"/>
+  
+  <!-- Main shape - Lightning bolt with gradient -->
+  <defs>
+    <linearGradient id="gradient1" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#FFD60A;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#FFC300;stop-opacity:1" />
+    </linearGradient>
+    <filter id="shadow">
+      <feDropShadow dx="2" dy="2" stdDeviation="3" flood-opacity="0.3"/>
+    </filter>
+  </defs>
+  
+  <!-- Lightning bolt -->
+  <polygon points="256,50 320,180 220,180 320,380 150,220 240,220 180,50" fill="url(#gradient1)" filter="url(#shadow)"/>
+  
+  <!-- Inner highlight -->
+  <polygon points="256,80 290,160 220,160 280,320 200,240 260,240 220,80" fill="#FFED4E" opacity="0.3"/>
+</svg>
