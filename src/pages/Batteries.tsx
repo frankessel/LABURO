@@ -37,10 +37,14 @@ function dateStamp() {
 }
 
 export default function Batteries() {
-  const { banks, batteryRecords, addBatteryRecord, updateBatteryRecord } = useApp();
+  const { banks, batteryRecords, addBatteryRecord, updateBatteryRecord, addBank } = useApp();
   const [selectedBank, setSelectedBank] = useState("");
   const [cellVoltages, setCellVoltages] = useState<number[]>([]);
   const [showBankHint, setShowBankHint] = useState(true);
+  const [showCreateBank, setShowCreateBank] = useState(false);
+  const [newBankName, setNewBankName] = useState("");
+  const [newBankCells, setNewBankCells] = useState("");
+  const [newBankVoltage, setNewBankVoltage] = useState("");
   const [rawInputs, setRawInputs] = useState<string[]>([]);
   const [trend, setTrend] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>("voltages");
@@ -66,6 +70,30 @@ export default function Batteries() {
   const totalsRefs = useRef<(HTMLInputElement | null)[]>([]);
 
   const bank = banks.find((b) => b.id === selectedBank);
+
+  const handleAddBank = () => {
+    if (!newBankName.trim() || !newBankCells) return;
+    const bankValue = {
+      id: crypto.randomUUID(),
+      name: newBankName.trim(),
+      cellCount: parseInt(newBankCells, 10),
+      nominalVoltage: parseFloat(newBankVoltage) || 0,
+    };
+    addBank(bankValue);
+    setSelectedBank(bankValue.id);
+    setNewBankName("");
+    setNewBankCells("");
+    setNewBankVoltage("");
+    setShowCreateBank(false);
+    setCellVoltages(new Array(bankValue.cellCount).fill(0));
+    setRawInputs(new Array(bankValue.cellCount).fill(""));
+    setTrend(null);
+    setPhase("voltages");
+    setDensityCells([]);
+    setDensityValues([]);
+    setSavedRecord(null);
+    setTimeout(() => inputRefs.current[0]?.focus(), 100);
+  };
 
   const handleSelectBank = (bankId: string) => {
     setSelectedBank(bankId);
@@ -270,7 +298,7 @@ export default function Batteries() {
               </div>
               <div className="flex-1">
                 <p className="font-bold text-lg text-foreground">Necesitas un banco para comenzar</p>
-                <p className="mt-2 text-muted-foreground">Si no está el banco correcto, créalo desde Administración y vuelve a esta pantalla.</p>
+                <p className="mt-2 text-muted-foreground">Crea uno nuevo aquí mismo o selecciona uno existente para continuar.</p>
               </div>
               <button
                 onClick={() => setShowBankHint(false)}
@@ -283,7 +311,7 @@ export default function Batteries() {
           </div>
         )}
         <div className="rounded-3xl border border-info/20 bg-info/10 p-4 text-sm text-muted-foreground">
-          Si no ves el banco correcto, crea uno nuevo en Administración y vuelve a esta pantalla.
+          Si no ves el banco correcto, créalo desde esta pantalla y sigue con la medición.
         </div>
       </div>
 
@@ -303,6 +331,55 @@ export default function Batteries() {
               </option>
             ))}
           </select>
+        </div>
+
+        <div className="rounded-2xl border border-border bg-card p-4">
+          <div className="flex items-center justify-between gap-3">
+            <div>
+              <p className="text-sm font-bold text-foreground">Crear nuevo banco</p>
+              <p className="text-xs text-muted-foreground">Úsalo para registrar un banco antes del ensayo.</p>
+            </div>
+            <button
+              onClick={() => setShowCreateBank((prev) => !prev)}
+              className="rounded-full bg-primary px-3 py-2 text-xs font-bold text-primary-foreground"
+            >
+              {showCreateBank ? "Cerrar" : "Crear banco"}
+            </button>
+          </div>
+
+          {showCreateBank && (
+            <div className="mt-4 space-y-3">
+              <input
+                type="text"
+                value={newBankName}
+                onChange={(e) => setNewBankName(e.target.value)}
+                placeholder="Nombre del banco"
+                className="w-full p-3 bg-input border border-border rounded-lg text-foreground"
+              />
+              <div className="grid grid-cols-2 gap-3">
+                <input
+                  type="number"
+                  value={newBankCells}
+                  onChange={(e) => setNewBankCells(e.target.value)}
+                  placeholder="N° celdas"
+                  className="p-3 bg-input border border-border rounded-lg text-foreground"
+                />
+                <input
+                  type="number"
+                  value={newBankVoltage}
+                  onChange={(e) => setNewBankVoltage(e.target.value)}
+                  placeholder="V nominal"
+                  className="p-3 bg-input border border-border rounded-lg text-foreground"
+                />
+              </div>
+              <button
+                onClick={handleAddBank}
+                className="w-full rounded-lg bg-accent px-4 py-3 text-sm font-bold text-accent-foreground"
+              >
+                Guardar banco
+              </button>
+            </div>
+          )}
         </div>
 
         {/* ===== PHASE: VOLTAGES ===== */}

@@ -310,26 +310,26 @@ export default function Motors() {
         <SectionTitle>Mediciones con equipo fuera de servicio</SectionTitle>
 
         <div className="bg-card border border-border rounded-lg p-3 space-y-2">
-          <p className="text-xs font-mono text-muted-foreground">Resistencia de aislación del motor respecto a tierra</p>
+          <p className="text-xs font-mono text-muted-foreground">Resistencia de aislamiento del motor a tierra</p>
           <FieldRow label="Valor medido" value={form.motorInsulationToGround} onChange={(v) => set("motorInsulationToGround", v)} unit="MΩ" {...refs[ri++]} />
-          <p className="text-[10px] text-muted-foreground/70 font-mono">Criterio: Valor final mayor a 5 MΩ</p>
+          <p className="text-[10px] text-muted-foreground/70 font-mono">Criterio: valor mínimo de 5 MΩ</p>
         </div>
 
         <div className="bg-card border border-border rounded-lg p-3 space-y-2">
-          <p className="text-xs font-mono text-muted-foreground">Resistencia de aislación de cables de alimentación [MΩ]</p>
+          <p className="text-xs font-mono text-muted-foreground">Aislamiento de los cables de alimentación [MΩ]</p>
           <div className="grid grid-cols-2 gap-2">
             <FieldRow label="R a tierra" value={form.cableInsulation.rToGround} onChange={(v) => setNested("cableInsulation", "rToGround", v)} unit="MΩ" {...refs[ri++]} />
             <FieldRow label="S a tierra" value={form.cableInsulation.sToGround} onChange={(v) => setNested("cableInsulation", "sToGround", v)} unit="MΩ" {...refs[ri++]} />
             <FieldRow label="T a tierra" value={form.cableInsulation.tToGround} onChange={(v) => setNested("cableInsulation", "tToGround", v)} unit="MΩ" {...refs[ri++]} />
-            <FieldRow label="Entre R y S" value={form.cableInsulation.rToS} onChange={(v) => setNested("cableInsulation", "rToS", v)} unit="MΩ" {...refs[ri++]} />
-            <FieldRow label="Entre R y T" value={form.cableInsulation.rToT} onChange={(v) => setNested("cableInsulation", "rToT", v)} unit="MΩ" {...refs[ri++]} />
-            <FieldRow label="Entre S y T" value={form.cableInsulation.sToT} onChange={(v) => setNested("cableInsulation", "sToT", v)} unit="MΩ" {...refs[ri++]} />
+            <FieldRow label="R-S" value={form.cableInsulation.rToS} onChange={(v) => setNested("cableInsulation", "rToS", v)} unit="MΩ" {...refs[ri++]} />
+            <FieldRow label="R-T" value={form.cableInsulation.rToT} onChange={(v) => setNested("cableInsulation", "rToT", v)} unit="MΩ" {...refs[ri++]} />
+            <FieldRow label="S-T" value={form.cableInsulation.sToT} onChange={(v) => setNested("cableInsulation", "sToT", v)} unit="MΩ" {...refs[ri++]} />
           </div>
-          <p className="text-[10px] text-muted-foreground/70 font-mono">Criterio: Valor final mayor a 5 MΩ</p>
+          <p className="text-[10px] text-muted-foreground/70 font-mono">Criterio: valor mínimo de 5 MΩ</p>
         </div>
 
         <div className="bg-card border border-border rounded-lg p-3 space-y-2">
-          <p className="text-xs font-mono text-muted-foreground">Bobinado - Resistencia óhmica entre fases [mΩ]</p>
+          <p className="text-xs font-mono text-muted-foreground">Bobinado: resistencia óhmica entre fases [mΩ]</p>
           <div className="grid grid-cols-3 gap-2">
             <FieldRow label="R-S" value={form.windingResistance.rToS} onChange={(v) => setNested("windingResistance", "rToS", v)} unit="mΩ" {...refs[ri++]} />
             <FieldRow label="R-T" value={form.windingResistance.rToT} onChange={(v) => setNested("windingResistance", "rToT", v)} unit="mΩ" {...refs[ri++]} />
@@ -337,11 +337,11 @@ export default function Motors() {
           </div>
           {resDeviation && (
             <p className={`text-xs font-mono ${Number(resDeviation) > 5 ? "text-destructive" : "text-accent"}`}>
-              Desviación: {resDeviation}% {Number(resDeviation) > 5 ? "⚠ FUERA DE RANGO" : "✓"}
+              Desviación: {resDeviation}% {Number(resDeviation) > 5 ? "⚠ fuera de rango" : "✓"}
             </p>
           )}
 
-          <p className="text-xs font-mono text-muted-foreground mt-3">Inductancia entre fases [mH]</p>
+          <p className="text-xs font-mono text-muted-foreground mt-3">Bobinado: inductancia entre fases [mH]</p>
           <div className="grid grid-cols-3 gap-2">
             <FieldRow label="R-S" value={form.windingInductance.rToS} onChange={(v) => setNested("windingInductance", "rToS", v)} unit="mH" {...refs[ri++]} />
             <FieldRow label="R-T" value={form.windingInductance.rToT} onChange={(v) => setNested("windingInductance", "rToT", v)} unit="mH" {...refs[ri++]} />
@@ -349,32 +349,32 @@ export default function Motors() {
           </div>
           {indDeviation && (
             <p className={`text-xs font-mono ${Number(indDeviation) > 5 ? "text-destructive" : "text-accent"}`}>
-              Desviación: {indDeviation}% {Number(indDeviation) > 5 ? "⚠ FUERA DE RANGO" : "✓"}
+              Desviación: {indDeviation}% {Number(indDeviation) > 5 ? "⚠ fuera de rango" : "✓"}
             </p>
           )}
-          <p className="text-[10px] text-muted-foreground/70 font-mono">Criterio: desviación máxima 5% entre valores</p>
+          <p className="text-[10px] text-muted-foreground/70 font-mono">Criterio: desviación máxima del 5% entre valores</p>
         </div>
 
         <div className="bg-card border border-border rounded-lg p-3 space-y-2">
-          <p className="text-xs font-mono text-muted-foreground">Resistencia de calefacción</p>
+          <p className="text-xs font-mono text-muted-foreground">Resistencia de calentamiento</p>
           <FieldRow label="Res. óhmica" value={form.heaterResistance.ohmic} onChange={(v) => setNested("heaterResistance", "ohmic", v)} unit="Ω" {...refs[ri++]} />
-          <p className="text-xs font-mono text-muted-foreground mt-2">Aislación [MΩ]</p>
+          <p className="text-xs font-mono text-muted-foreground mt-2">Aislamiento [MΩ]</p>
           <div className="grid grid-cols-2 gap-2">
             <FieldRow label="H1 a tierra" value={form.heaterResistance.h1ToGround} onChange={(v) => setNested("heaterResistance", "h1ToGround", v)} unit="MΩ" {...refs[ri++]} />
             <FieldRow label="H2 a tierra" value={form.heaterResistance.h2ToGround} onChange={(v) => setNested("heaterResistance", "h2ToGround", v)} unit="MΩ" {...refs[ri++]} />
-            <FieldRow label="H1 y H2" value={form.heaterResistance.h1ToH2} onChange={(v) => setNested("heaterResistance", "h1ToH2", v)} unit="MΩ" {...refs[ri++]} />
+            <FieldRow label="H1-H2" value={form.heaterResistance.h1ToH2} onChange={(v) => setNested("heaterResistance", "h1ToH2", v)} unit="MΩ" {...refs[ri++]} />
           </div>
-          <p className="text-[10px] text-muted-foreground/70 font-mono">Criterio: Valor final mayor a 5 MΩ</p>
+          <p className="text-[10px] text-muted-foreground/70 font-mono">Criterio: valor mínimo de 5 MΩ</p>
         </div>
 
         <div className="bg-card border border-border rounded-lg p-3 space-y-3">
-          <p className="text-xs font-mono text-muted-foreground">Inspección de caja de borneras / terminales</p>
+          <p className="text-xs font-mono text-muted-foreground">Estado de la caja de bornes</p>
           <StatusSelector label="Estado" value={form.terminalBoxStatus} onChange={(v) => set("terminalBoxStatus", v)} />
           <FieldRow label="Observación" value={form.terminalBoxObservation} onChange={(v) => set("terminalBoxObservation", v)} {...refs[ri++]} />
         </div>
 
         <div className="bg-card border border-border rounded-lg p-3 space-y-3">
-          <p className="text-xs font-mono text-muted-foreground">Inspección de ventilador</p>
+          <p className="text-xs font-mono text-muted-foreground">Estado del ventilador</p>
           <StatusSelector label="Estado" value={form.fanStatus} onChange={(v) => set("fanStatus", v)} />
           <FieldRow label="Observación" value={form.fanObservation} onChange={(v) => set("fanObservation", v)} {...refs[ri++]} />
         </div>
@@ -382,14 +382,14 @@ export default function Motors() {
         <SectionTitle>Mediciones con equipo en servicio</SectionTitle>
 
         <div className="bg-card border border-border rounded-lg p-3 space-y-2">
-          <p className="text-xs font-mono text-muted-foreground">Consumo [A]</p>
+          <p className="text-xs font-mono text-muted-foreground">Consumo en servicio [A]</p>
           <div className="grid grid-cols-3 gap-2">
             <FieldRow label="Fase R" value={form.consumptionR} onChange={(v) => set("consumptionR", v)} unit="A" {...refs[ri++]} />
             <FieldRow label="Fase S" value={form.consumptionS} onChange={(v) => set("consumptionS", v)} unit="A" {...refs[ri++]} />
             <FieldRow label="Fase T" value={form.consumptionT} onChange={(v) => set("consumptionT", v)} unit="A" {...refs[ri++]} />
           </div>
           <p className="text-[10px] text-muted-foreground/70 font-mono">
-            Criterio: Corrientes menores a la nominal ({form.motorData.current || "—"} A) y equilibradas entre fases
+            Criterio: corrientes menores a la nominal ({form.motorData.current || "—"} A) y equilibradas entre fases
           </p>
         </div>
 

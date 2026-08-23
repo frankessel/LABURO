@@ -2,34 +2,30 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useApp } from "@/store/AppContext";
 import { PageHeader } from "@/components/PageHeader";
-import { Database, Mail, Trash2, User, Save, Languages } from "lucide-react";
+import { Mail, Trash2, User, Save, Shield } from "lucide-react";
 import { toast } from "sonner";
 
 export default function Admin() {
   const navigate = useNavigate();
-  const { user, loginUser, banks, addBank, deleteBank, contacts, addContact, deleteContact } = useApp();
-  const [language, setLanguage] = useState("es");
-  const [view, setView] = useState<"menu" | "banks" | "contacts" | "user">("menu");
-  const [newBankName, setNewBankName] = useState("");
-  const [newBankCells, setNewBankCells] = useState("");
-  const [newBankVoltage, setNewBankVoltage] = useState("");
+  const {
+    user,
+    loginUser,
+    contacts,
+    addContact,
+    deleteContact,
+    organizations,
+    currentOrganizationId,
+    updateMemberRole,
+    removeMember,
+  } = useApp();
+  const [view, setView] = useState<"menu" | "members" | "contacts" | "user">("menu");
   const [newContactName, setNewContactName] = useState("");
   const [newContactEmail, setNewContactEmail] = useState("");
   const [userName, setUserName] = useState(user?.name ?? "");
   const [userEmail, setUserEmail] = useState(user?.email ?? "");
 
-  const handleAddBank = () => {
-    if (!newBankName.trim() || !newBankCells) return;
-    addBank({
-      id: crypto.randomUUID(),
-      name: newBankName,
-      cellCount: parseInt(newBankCells),
-      nominalVoltage: parseFloat(newBankVoltage) || 0,
-    });
-    setNewBankName("");
-    setNewBankCells("");
-    setNewBankVoltage("");
-  };
+  const currentOrganization = organizations.find((org) => org.id === currentOrganizationId) ?? organizations[0] ?? null;
+  const canManageMembers = !!currentOrganization && currentOrganization.members.some((member) => member.userId === user?.name && member.role === "admin");
 
   const handleAddContact = () => {
     if (!newContactName.trim() || !newContactEmail.trim()) return;
@@ -65,11 +61,11 @@ export default function Admin() {
             <span className="text-sm font-bold font-mono text-foreground uppercase">Usuario</span>
           </button>
           <button
-            onClick={() => setView("banks")}
+            onClick={() => setView("members")}
             className="flex flex-col items-center justify-center gap-3 p-8 rounded-lg bg-card border-2 border-border hover:border-primary/50 transition-all active:scale-95"
           >
-            <Database className="w-10 h-10 text-primary" />
-            <span className="text-sm font-bold font-mono text-foreground uppercase">Bancos de baterías</span>
+            <Shield className="w-10 h-10 text-primary" />
+            <span className="text-sm font-bold font-mono text-foreground uppercase">Miembros</span>
           </button>
           <button
             onClick={() => setView("contacts")}
@@ -83,60 +79,64 @@ export default function Admin() {
     );
   }
 
-  if (view === "banks") {
+  if (view === "members") {
     return (
       <div className="min-h-screen bg-background">
-        <PageHeader title="Gestión de Bancos" backTo="/admin" onBack={() => setView("menu")} />
+        <PageHeader title="Miembros de la organización" backTo="/admin" onBack={() => setView("menu")} />
         <div className="p-4 space-y-4">
-          <div className="space-y-3 bg-card p-4 rounded-lg border border-border">
-            <input
-              type="text"
-              value={newBankName}
-              onChange={(e) => setNewBankName(e.target.value)}
-              placeholder="Nombre del banco"
-              className="w-full p-3 bg-input border border-border rounded-lg text-foreground font-mono"
-            />
-            <div className="grid grid-cols-2 gap-3">
-              <input
-                type="number"
-                value={newBankCells}
-                onChange={(e) => setNewBankCells(e.target.value)}
-                placeholder="Nº celdas"
-                className="p-3 bg-input border border-border rounded-lg text-foreground font-mono"
-                inputMode="numeric"
-              />
-              <input
-                type="number"
-                value={newBankVoltage}
-                onChange={(e) => setNewBankVoltage(e.target.value)}
-                placeholder="V nominal"
-                className="p-3 bg-input border border-border rounded-lg text-foreground font-mono"
-                inputMode="decimal"
-              />
+          {!currentOrganization ? (
+            <div className="rounded-2xl border border-border bg-card p-5 text-sm text-muted-foreground">
+              No hay una organización activa. Primero crea o selecciona una organización para administrar miembros.
             </div>
-            <button
-              onClick={handleAddBank}
-              className="w-full p-4 bg-accent text-accent-foreground rounded-lg font-bold font-mono active:scale-95 transition-transform"
-            >
-              AGREGAR BANCO
-            </button>
-          </div>
-          {banks.map((b) => (
-            <div key={b.id} className="flex items-center justify-between p-4 bg-card border border-border rounded-lg">
-              <div>
-                <span className="font-mono font-bold text-foreground">{b.name}</span>
-                <span className="text-sm text-muted-foreground ml-2">{b.cellCount} celdas · {b.nominalVoltage}V</span>
-              </div>
-              <button onClick={() => deleteBank(b.id)} className="p-2 text-destructive hover:bg-destructive/10 rounded-lg">
-                <Trash2 className="w-5 h-5" />
-              </button>
+          ) : (
+            <div className="space-y-3">
+              {currentOrganization.members.map((member) => (
+                <div key={member.userId} className="flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 sm:flex-row sm:items-center sm:justify-between">
+                  <div>
+                    <p className="font-bold text-foreground">{member.userName}</p>
+                    {member.userEmail && <p className="text-sm text-muted-foreground">{member.userEmail}</p>}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    {member.role === "admin" ? (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-1 text-xs font-bold text-primary">
+                        <Shield className="w-3 h-3" /> Admin
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-secondary/10 px-2 py-1 text-xs font-bold text-secondary">
+                        <User className="w-3 h-3" /> Miembro
+                      </span>
+                    )}
+
+                    {canManageMembers && member.userId !== user?.name && (
+                      <>
+                        {member.role === "member" ? (
+                          <button
+                            onClick={() => updateMemberRole(currentOrganization.id, member.userId, "admin")}
+                            className="rounded-lg border border-border px-2 py-1 text-xs font-bold text-foreground hover:bg-primary/10"
+                          >
+                            Hacer admin
+                          </button>
+                        ) : (
+                          <button
+                            onClick={() => updateMemberRole(currentOrganization.id, member.userId, "member")}
+                            className="rounded-lg border border-border px-2 py-1 text-xs font-bold text-foreground hover:bg-secondary/10"
+                          >
+                            Degradar
+                          </button>
+                        )}
+                        <button
+                          onClick={() => removeMember(currentOrganization.id, member.userId)}
+                          className="rounded-lg border border-destructive/30 px-2 py-1 text-xs font-bold text-destructive hover:bg-destructive/10"
+                        >
+                          Eliminar
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
-        </div>
-        <div className="p-4">
-          <button onClick={() => setView("menu")} className="w-full p-4 bg-secondary text-foreground rounded-lg font-bold font-mono">
-            ← VOLVER
-          </button>
+          )}
         </div>
       </div>
     );

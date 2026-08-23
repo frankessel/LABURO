@@ -52,12 +52,12 @@ export default function Home() {
         </div>
       </div>
 
-      <div className="p-4">
+      <div className="p-4 pb-28">
         <div className="rounded-3xl border border-secondary/20 bg-secondary/10 p-4 text-sm text-muted-foreground">
           Si no está el preventivo que buscas, toca el botón <strong>Crear preventivo</strong> y genera uno nuevo.
         </div>
       </div>
-      <div className="p-4">
+      <div className="p-4 pb-28">
         {showHint && (
           <div className="relative rounded-[2rem] border border-primary/30 bg-primary/10 p-6 text-sm text-primary shadow-lg">
             <div className="flex items-start gap-4">
@@ -83,7 +83,7 @@ export default function Home() {
       </div>
 
       {/* Module Grid */}
-      <div className="p-4 grid grid-cols-2 gap-4">
+      <div className="p-4 pb-28 grid grid-cols-1 gap-4 sm:grid-cols-2">
         {fixedModules.map((mod) => (
           <button
             key={mod.id}

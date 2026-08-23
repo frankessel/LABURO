@@ -29,9 +29,7 @@ export default function Welcome() {
               <h2 className="text-3xl font-bold text-foreground font-mono mt-3">Gestiona tus equipos</h2>
               <p className="mt-3 text-sm leading-6 text-muted-foreground max-w-2xl">Crea organizaciones, invita miembros y realiza preventivos colaborativos. Los administradores aprueban solicitudes y controlan permisos.</p>
               <p className="mt-2 text-sm text-muted-foreground max-w-2xl">
-                {user?.googleToken || user?.microsoftToken
-                  ? "Sincronización remota activa: tus datos se comparten entre dispositivos." 
-                  : "Inicia sesión con Google o Microsoft para sincronizar preventivos entre dispositivos."}
+                Tu sesión local está activa. Accede con tu correo y contraseña para continuar gestionando tus organizaciones y preventivos.
               </p>
             </div>
             <button

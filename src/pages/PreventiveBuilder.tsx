@@ -1,10 +1,12 @@
 import { useState } from "react";
+import * as XLSX from "xlsx";
 import { useNavigate, useParams } from "react-router-dom";
 import { useApp } from "@/store/AppContext";
 import { PageHeader } from "@/components/PageHeader";
 import type { PreventiveBlock } from "@/store/useAppStore";
 import { analyzePreventiveTemplate, mapAIFieldsToBlocks } from "@/api/remoteAI";
-import { Plus, Trash2, Save, FileSpreadsheet, LayoutGrid, Rows3, Copy } from "lucide-react";
+import { parseExcelTemplateFields } from "@/utils/excelTemplateParser";
+import { Plus, Trash2, Save, LayoutGrid, Rows3, Copy } from "lucide-react";
 
 const blockTypes = [
   { value: "number", label: "Numérico" },
@@ -32,9 +34,8 @@ export default function PreventiveBuilder() {
   const [newBlockWidth, setNewBlockWidth] = useState<"full" | "half" | "third">("full");
   const [newBlockLine, setNewBlockLine] = useState(1);
   const [fieldLayoutMode, setFieldLayoutMode] = useState<"stack" | "grid">("stack");
-  const [xlsCell, setXlsCell] = useState(existing?.xlsCell || "");
-  const [xlsCellMap, setXlsCellMap] = useState<Record<string, string>>(existing?.xlsCellMap || {});
   const [analysisDescription, setAnalysisDescription] = useState("");
+  const [excelFile, setExcelFile] = useState<File | null>(null);
   const [analysisFile, setAnalysisFile] = useState<File | null>(null);
   const [analysisError, setAnalysisError] = useState("");
   const [analysisLoading, setAnalysisLoading] = useState(false);
@@ -50,6 +51,45 @@ export default function PreventiveBuilder() {
       reader.onerror = reject;
       reader.readAsDataURL(file);
     });
+
+  const handleExcelImport = async () => {
+    const file = excelFile ?? analysisFile;
+    if (!file) {
+      setAnalysisError("Selecciona un archivo Excel para generar la estructura del preventivo.");
+      return;
+    }
+
+    try {
+      const arrayBuffer = await file.arrayBuffer();
+      const workbook = XLSX.read(arrayBuffer, { type: "array" });
+      const firstSheetName = workbook.SheetNames[0];
+      const firstSheet = workbook.Sheets[firstSheetName];
+      const parsedFields = parseExcelTemplateFields(firstSheet);
+
+      if (!parsedFields.length) {
+        setAnalysisError("No se pudieron detectar columnas válidas en el archivo Excel.");
+        return;
+      }
+
+      const excelBlocks: PreventiveBlock[] = parsedFields.map((field, index) => ({
+        id: crypto.randomUUID(),
+        name: field.name,
+        type: field.type,
+        required: index === 0 ? false : false,
+        width: "full",
+        layoutLine: 1,
+        ...(field.type === "select" ? { options: [] } : {}),
+      }));
+
+      setName(file.name.replace(/\.[^/.]+$/, "") || "Preventivo importado");
+      setBlocks(excelBlocks);
+      setAnalysisMessage(`Se importaron ${excelBlocks.length} campos desde Excel.`);
+      setAnalysisError("");
+    } catch (error: any) {
+      setAnalysisError(error?.message || "No se pudo leer el archivo Excel.");
+      console.error(error);
+    }
+  };
 
   const handleAnalyze = async () => {
     setAnalysisError("");
@@ -156,8 +196,6 @@ export default function PreventiveBuilder() {
       createdAt: existing?.createdAt || new Date().toISOString(),
       organizationId: existing?.organizationId ?? currentOrganizationId ?? undefined,
       ownerId: existing?.ownerId ?? user?.name,
-      xlsCell,
-      xlsCellMap,
     };
     if (existing) {
       updateTemplate(template);
@@ -202,41 +240,59 @@ export default function PreventiveBuilder() {
         <div className="bg-card border-2 border-dashed border-border rounded-lg p-4 space-y-3">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <h4 className="text-sm font-mono text-primary uppercase">Generar preventivo con IA</h4>
-              <p className="text-sm text-muted-foreground">Pega la descripción del formulario o sube una imagen/PDF para crear bloques automáticamente.</p>
+              <h4 className="text-sm font-mono text-primary uppercase">Generar preventivo desde Excel</h4>
+              <p className="text-sm text-muted-foreground">La base del generador es un archivo Excel con cabeceras de columnas. Así se crean los campos automáticamente.</p>
             </div>
           </div>
 
-          <label className="block text-sm text-muted-foreground">Descripción libre</label>
-          <textarea
-            value={analysisDescription}
-            onChange={(e) => setAnalysisDescription(e.target.value)}
-            className="w-full min-h-[120px] p-3 bg-input border border-border rounded-lg text-foreground font-mono"
-            placeholder="Describe el formulario, los campos y los valores que contiene..."
-          />
-
-          <label className="block text-sm text-muted-foreground">Imagen o PDF</label>
+          <label className="block text-sm text-muted-foreground">Archivo Excel (.xlsx, .xls, .csv)</label>
           <input
             type="file"
-            accept="image/*,.pdf"
-            onChange={(e) => setAnalysisFile(e.target.files?.[0] || null)}
+            accept=".xlsx,.xls,.csv"
+            onChange={(e) => setExcelFile(e.target.files?.[0] || null)}
             className="w-full text-sm text-foreground"
           />
 
-          {analysisMessage && (
-            <div className="text-sm text-foreground bg-emerald/10 border border-emerald/20 rounded-lg p-3">{analysisMessage}</div>
-          )}
-          {analysisError && (
-            <div className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg p-3">{analysisError}</div>
-          )}
-
           <button
-            onClick={handleAnalyze}
-            disabled={analysisLoading}
-            className="w-full p-4 bg-info text-info-foreground rounded-lg font-bold font-mono active:scale-95 transition-transform disabled:opacity-50"
+            onClick={handleExcelImport}
+            className="w-full p-4 bg-info text-info-foreground rounded-lg font-bold font-mono active:scale-95 transition-transform"
           >
-            {analysisLoading ? "Analizando con IA..." : "Analizar con IA"}
+            Importar desde Excel
           </button>
+
+          <div className="border-t border-border pt-3">
+            <p className="text-sm text-muted-foreground mb-2">Opcional: si querés complementar la estructura, podés usar IA con descripción o imagen.</p>
+            <label className="block text-sm text-muted-foreground">Descripción libre</label>
+            <textarea
+              value={analysisDescription}
+              onChange={(e) => setAnalysisDescription(e.target.value)}
+              className="w-full min-h-[120px] p-3 bg-input border border-border rounded-lg text-foreground font-mono"
+              placeholder="Describe el formulario, los campos y los valores que contiene..."
+            />
+
+            <label className="block text-sm text-muted-foreground mt-3">Imagen o PDF</label>
+            <input
+              type="file"
+              accept="image/*,.pdf"
+              onChange={(e) => setAnalysisFile(e.target.files?.[0] || null)}
+              className="w-full text-sm text-foreground"
+            />
+
+            {analysisMessage && (
+              <div className="mt-3 text-sm text-foreground bg-emerald/10 border border-emerald/20 rounded-lg p-3">{analysisMessage}</div>
+            )}
+            {analysisError && (
+              <div className="mt-3 text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg p-3">{analysisError}</div>
+            )}
+
+            <button
+              onClick={handleAnalyze}
+              disabled={analysisLoading}
+              className="mt-3 w-full p-4 bg-secondary text-secondary-foreground rounded-lg font-bold font-mono active:scale-95 transition-transform disabled:opacity-50"
+            >
+              {analysisLoading ? "Analizando con IA..." : "Analizar con IA"}
+            </button>
+          </div>
         </div>
 
         {/* Preview */}
@@ -435,37 +491,6 @@ export default function PreventiveBuilder() {
             <Plus className="w-5 h-5 inline mr-2" />
             {newBlockType === "separator" ? "AGREGAR SEPARADOR" : "AGREGAR CAMPO"}
           </button>
-        </div>
-
-        <div className="bg-card border-2 border-dashed border-border rounded-lg p-4 space-y-3">
-          <h4 className="text-sm font-mono text-primary uppercase">Layout de Excel</h4>
-          <p className="text-sm text-muted-foreground">Asigna una celda de Excel a cada campo para definir el layout del export.</p>
-          <div className="space-y-2">
-            {blocks.filter((block) => block.type !== "separator").map((block) => (
-              <div key={block.id} className="flex items-center gap-2">
-                <label className="flex-1 text-sm text-foreground font-mono">{block.name}</label>
-                <input
-                  type="text"
-                  value={xlsCellMap[block.name] || ""}
-                  onChange={(e) =>
-                    setXlsCellMap((prev) => ({ ...prev, [block.name]: e.target.value.toUpperCase() }))
-                  }
-                  placeholder="Ej: B2"
-                  className="w-24 p-2 bg-input border border-border rounded-lg text-foreground font-mono text-sm"
-                />
-              </div>
-            ))}
-          </div>
-          <div>
-            <label className="block text-sm text-muted-foreground mb-1">Celda base general (opcional)</label>
-            <input
-              type="text"
-              value={xlsCell}
-              onChange={(e) => setXlsCell(e.target.value.toUpperCase())}
-              placeholder="Ej: A1"
-              className="w-full p-3 bg-input border border-border rounded-lg text-foreground font-mono"
-            />
-          </div>
         </div>
 
         <div className="bg-card border-2 border-dashed border-border rounded-lg p-4 space-y-3">

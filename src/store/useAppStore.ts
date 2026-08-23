@@ -159,12 +159,26 @@ export interface Organization {
 
 export interface User {
   name: string;
+  firstName?: string;
+  lastName?: string;
   email?: string;
+  password?: string;
   googleId?: string;
   googleToken?: string;
   microsoftId?: string;
   microsoftToken?: string;
   picture?: string;
+}
+
+export interface AppAccount {
+  id: string;
+  firstName: string;
+  lastName: string;
+  email: string;
+  password: string;
+  isVerified: boolean;
+  verificationCode?: string;
+  createdAt: string;
 }
 
 function loadFromStorage<T>(key: string, fallback: T): T {
@@ -201,6 +215,12 @@ export function useAppStore() {
   );
   const [contacts, setContacts] = useState<EmailContact[]>(() =>
     loadFromStorage("email_contacts", [])
+  );
+  const [accounts, setAccounts] = useState<AppAccount[]>(() =>
+    loadFromStorage("app_accounts", [])
+  );
+  const [verificationState, setVerificationState] = useState<{ email: string; code: string } | null>(
+    () => loadFromStorage("app_verification_state", null)
   );
   const [user, setUser] = useState<User | null>(() =>
     loadFromStorage("app_user", null)
@@ -244,6 +264,8 @@ export function useAppStore() {
   useEffect(() => saveToStorage("autonomy_records", autonomyRecords), [autonomyRecords]);
   useEffect(() => saveToStorage("motor_records", motorRecords), [motorRecords]);
   useEffect(() => saveToStorage("email_contacts", contacts), [contacts]);
+  useEffect(() => saveToStorage("app_accounts", accounts), [accounts]);
+  useEffect(() => saveToStorage("app_verification_state", verificationState), [verificationState]);
   useEffect(() => saveToStorage("app_user", user), [user]);
 
   useEffect(() => {
@@ -437,6 +459,85 @@ export function useAppStore() {
   const loginUser = useCallback((newUser: User) => {
     setUser(newUser);
   }, []);
+
+  const registerUser = useCallback((payload: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    password: string;
+  }) => {
+    const trimmedFirstName = payload.firstName.trim();
+    const trimmedLastName = payload.lastName.trim();
+    const normalizedEmail = payload.email.trim().toLowerCase();
+    const trimmedPassword = payload.password.trim();
+
+    if (!trimmedFirstName || !trimmedLastName || !normalizedEmail || !trimmedPassword) {
+      return { ok: false as const, error: "Completa nombre, apellido, correo y contraseña." };
+    }
+
+    if (accounts.some((account) => account.email.toLowerCase() === normalizedEmail)) {
+      return { ok: false as const, error: "Ya existe una cuenta con ese correo electrónico." };
+    }
+
+    const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+    const createdAccount: AppAccount = {
+      id: crypto.randomUUID(),
+      firstName: trimmedFirstName,
+      lastName: trimmedLastName,
+      email: normalizedEmail,
+      password: trimmedPassword,
+      isVerified: false,
+      verificationCode,
+      createdAt: new Date().toISOString(),
+    };
+
+    setAccounts((prev) => [...prev, createdAccount]);
+    setVerificationState({ email: normalizedEmail, code: verificationCode });
+
+    return {
+      ok: true as const,
+      requiresVerification: true,
+      verificationCode,
+    };
+  }, [accounts]);
+
+  const getPendingVerificationCode = useCallback((email: string) => {
+    const normalizedEmail = email.trim().toLowerCase();
+    const match = accounts.find((account) => account.email.toLowerCase() === normalizedEmail);
+    return match?.verificationCode ?? verificationState?.email === normalizedEmail ? verificationState.code : undefined;
+  }, [accounts, verificationState]);
+
+  const confirmUserRegistration = useCallback((email: string, code: string) => {
+    const normalizedEmail = email.trim().toLowerCase();
+    const match = accounts.find((account) => account.email.toLowerCase() === normalizedEmail);
+    if (!match) return false;
+    if (match.verificationCode !== code.trim()) return false;
+
+    setAccounts((prev) => prev.map((account) =>
+      account.id === match.id ? { ...account, isVerified: true, verificationCode: undefined } : account
+    ));
+    setVerificationState(null);
+    return true;
+  }, [accounts]);
+
+  const loginWithCredentials = useCallback((email: string, password: string) => {
+    const normalizedEmail = email.trim().toLowerCase();
+    const match = accounts.find(
+      (account) => account.email.toLowerCase() === normalizedEmail && account.password === password
+    );
+
+    if (!match || !match.isVerified) return false;
+
+    setUser({
+      name: `${match.firstName} ${match.lastName}`,
+      firstName: match.firstName,
+      lastName: match.lastName,
+      email: match.email,
+      password: match.password,
+    });
+    return true;
+  }, [accounts]);
+
   const logoutUser = useCallback(() => {
     setUser(null);
     fetch(`${API_BASE_URL}/api/auth/logout`, {
@@ -553,6 +654,10 @@ export function useAppStore() {
   return {
     user,
     loginUser,
+    registerUser,
+    getPendingVerificationCode,
+    confirmUserRegistration,
+    loginWithCredentials,
     logoutUser,
     templates, addTemplate, updateTemplate, deleteTemplate, hideTemplate, showTemplate,
     preventiveRecords, addPreventiveRecord, updatePreventiveRecord,
